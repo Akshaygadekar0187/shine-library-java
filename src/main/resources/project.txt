@@ -1,0 +1,179 @@
+What happens if FetchType.EAGER is used instead of LAZY?
+
+Expected answer
+It would cause unnecessary joins and performance issues, especially when fetching users with many seats.
+
+📌 Bonus:
+Could lead to N+1 queries or memory overhead.
+
+Why didn’t you use CascadeType.ALL here?
+
+Expected thinking
+
+Because seats should not be deleted when a user is deleted.
+Using cascade here would accidentally convert aggregation into composition.
+
+📌 Correct answer
+
+Cascade is avoided to prevent unintended seat deletion when a user is removed.
+
+❓ Q3: Can this relationship cause a circular JSON problem?
+
+Yes!
+
+User → Seat → User → Seat → ...
+📌 Solution:
+
+@JsonManagedReference   // in User
+@JsonBackReference      // in Seat
+or
+@JsonIgnore
+
+“Earlier I stored userId and username directly in Seat, which was database-centric.
+I corrected it to a proper JPA aggregation using @ManyToOne, allowing Hibernate to manage relationships,
+ enforce referential integrity, and simplify service logic.”
+ 
+ Why @Transactional here?
+
+Answer:
+
+To ensure entity state changes are tracked and flushed correctly within a single persistence context.
+
+❓ Why not query SeatRepository for booked seats?
+
+Answer:
+
+Because JPA already maintains the relationship, and using user.getBookedSeats() avoids redundant queries and improves clarity.
+
+❓ What happens if Seat.bookedBy is LAZY and accessed outside transaction?
+
+Answer:
+
+It can cause LazyInitializationException, which is why access should occur inside a transactional boundary or DTO projection should be used.
+
+Q1: Why not return Seat entity directly in API?
+
+Answer:
+
+Because entities may expose internal fields, cause lazy loading issues, and tightly couple API contracts to database structure.
+
+❓ Q2: Why not reuse Entity as DTO?
+
+Answer:
+
+Entities represent persistence state; DTOs represent API contracts. Mixing them breaks separation of concerns.
+
+❓ Q3: Where should validation happen — DTO or Entity?
+
+Best answer:
+
+Input validation belongs in DTOs, while business invariants belong in the domain layer.
+
+❓ Q4 (Trap): Should DTOs be immutable?
+
+Smart answer:
+
+Ideally yes for safety, but mutable DTOs are acceptable in Spring for JSON binding simplicity.
+
+❓ Why not return User entity directly?
+
+Answer:
+
+Because entities expose internal fields and may cause lazy-loading issues.
+
+❓ Why is /me better than /users/{id} for profile?
+
+Answer:
+
+/me avoids ID tampering and relies on authentication context.
+
+❓ Should controllers call repositories directly?
+
+Correct answer:
+
+No. Controllers → Services → Repositories. This preserves separation of concerns.
+
+❓ Why separate /auth/login from /users?
+
+Answer:
+
+Authentication is a cross-cutting concern, not a CRUD user operation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
